@@ -1,0 +1,54 @@
+# Sanhar memecoin desk - Release 1 (watch-only) configuration example.
+#
+# EVERY VALUE IN [operator] BELOW IS A PLACEHOLDER, NOT DHAVAL'S SETTING.
+# They are conservative defaults so the public watcher can run. A setting stops being a
+# placeholder only when its key is listed in [placeholders].confirmed_by_operator.
+# Execution is locked in code; no value here can enable signing or submission.
+# Never put keys, seeds or passwords in this file (the loader rejects such keys).
+# Amounts are in the quote asset's UI units (SOL by default). Percents are 0-100. Slippage is in basis points.
+
+[operator]
+quote_asset_mint = "So11111111111111111111111111111111111111112"  # PLACEHOLDER: wrapped SOL
+quote_asset_symbol = "SOL"
+quote_asset_decimals = 9
+pool_allowlist = []            # PLACEHOLDER: empty = watch any pool quoted in the quote asset
+watchlist_mints = []           # PLACEHOLDER: extra mints to watch via DexScreener
+min_pool_age_minutes = 30      # PLACEHOLDER
+min_quote_depth = 50.0         # PLACEHOLDER: quote-side liquidity, SOL
+max_spread_pct = 3.0           # PLACEHOLDER: max round-trip loss (entry then exit quote) at plan size, %
+max_quote_age_seconds = 20     # PLACEHOLDER
+max_price_impact_pct = 1.0     # PLACEHOLDER
+max_slippage_bps = 100         # PLACEHOLDER: 1%
+max_order_debit = 0.05         # PLACEHOLDER: SOL per plan
+max_token_exposure = 0.05      # PLACEHOLDER: SOL per token
+daily_loss_limit = 0.10        # PLACEHOLDER: SOL per UTC day, includes fees
+max_open_plans = 1             # PLACEHOLDER
+report_channel = ""            # PLACEHOLDER: unset, reports print to the terminal
+
+[placeholders]
+confirmed_by_operator = []     # e.g. ["max_order_debit", "daily_loss_limit"] once Dhaval decides them
+
+[desk]
+journal_path = "data/journal.jsonl"   # relative to this config file
+rpc_url = "https://api.mainnet-beta.solana.com"   # public read-only RPC
+new_pool_pages = 1
+max_candidates = 3
+plan_ttl_minutes = 15
+preview_balance = 0.25         # PLACEHOLDER: no wallet is wired; used only to size previews
+network_reserve = 0.01
+est_network_fee = 0.0001
+min_order = 0.005
+max_price_divergence_pct = 5.0
+max_top_holder_pct = 20.0
+max_top10_holder_pct = 50.0
+stop_loss_pct = 15.0
+take_profit_pct = 30.0
+feed_max_age_seconds = 120
+
+[known_tickers]                # tickers are labels; a known ticker on a different mint is vetoed as copied
+SOL = "So11111111111111111111111111111111111111112"
+USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+WIF = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"

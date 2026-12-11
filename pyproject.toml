@@ -1,0 +1,9 @@
+[project]
+name = "sanhar-desk"
+version = "0.1.0"
+description = "Sanhar Solana meme-token desk - Release 1 (watch-only, execution locked)"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

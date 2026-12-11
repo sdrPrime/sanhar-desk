@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Startup command for the Sanhar desk (watch-only). Usage: ./desk <command>
+cd "$(dirname "$0")" || exit 1
+exec ./.venv/bin/python -m sanhar_desk "$@"
