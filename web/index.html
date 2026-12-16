@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>SANHAR · Watch-only terminal</title>
+<meta name="description" content="Sanhar Solana meme-token desk, Release 1 watch-only. Execution locked. Snapshot view.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e12'/%3E%3Cpath d='M8 21l5-7 4 4 7-9' stroke='%23f2b544' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ top bar ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 21l5.5-7.5 4.5 4.5 8-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="brand-txt">
+        <span class="brand-name">SANHAR</span>
+        <span class="brand-sub">Solana meme-token desk · Release 1</span>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span class="badge badge-watch"><i></i>WATCH-ONLY</span>
+      <span class="badge badge-lock" title="Execution is locked in code. No signing, no keys, no submission.">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        EXECUTION&nbsp;LOCKED
+      </span>
+    </div>
+    <div class="topbar-meta">
+      <div><span class="k">Snapshot</span><span class="v mono" id="m-snap">loading…</span></div>
+      <div><span class="k">View age</span><span class="v mono" id="m-age">–</span></div>
+      <div><span class="k">Desk</span><span class="v mono" id="m-desk">–</span></div>
+      <div><span class="k">Journal</span><span class="v mono" id="m-journal">–</span></div>
+    </div>
+  </header>
+
+  <div class="disclaimer" role="note">
+    <strong>High risk.</strong> Every meme token is high risk and can go to zero. This is a read-only snapshot of a watch-only desk.
+    Plans and order previews are <strong>not executable</strong> and are <strong>information, not financial advice</strong>.
+    No wallet is connected; this page cannot sign or send anything.
+  </div>
+
+  <!-- ============ command bar ============ -->
+  <section class="cmdbar" aria-label="Command bar">
+    <form id="cmdform" autocomplete="off" spellcheck="false">
+      <label for="cmd" class="prompt" aria-hidden="true">sanhar&nbsp;›</label>
+      <input id="cmd" name="cmd" type="text" placeholder="Type a command: STATUS, CANDIDATES, REVIEW &lt;id&gt;, HISTORY, HELP" aria-label="Desk command">
+      <button type="submit">Run</button>
+    </form>
+    <nav class="chips" aria-label="Quick commands">
+      <button data-cmd="STATUS">STATUS</button>
+      <button data-cmd="CANDIDATES">CANDIDATES</button>
+      <button data-cmd="HISTORY">HISTORY</button>
+      <button data-cmd="HELP">HELP</button>
+      <button data-cmd="PAUSE" class="chip-muted">PAUSE</button>
+    </nav>
+  </section>
+  <div id="cmdout" class="cmdout" role="status" aria-live="polite" hidden></div>
+
+  <main id="main">
+    <!-- ============ status strip ============ -->
+    <section class="panel status-panel" id="sec-status" data-sec="status">
+      <div class="panel-h"><h2>Status</h2><span class="hint">as of snapshot · times ET</span></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="feeds" id="feeds"></div>
+    </section>
+
+    <!-- ============ signal tape ============ -->
+    <section class="tape-wrap" id="sec-tape" aria-label="Signal tape">
+      <div class="tape-label"><i></i>SIGNAL TAPE</div>
+      <div class="tape" id="tape"><div class="tape-track" id="tape-track"></div></div>
+      <button class="tape-toggle" id="tape-toggle" aria-pressed="false" title="Pause tape">❚❚</button>
+    </section>
+
+    <div class="grid">
+      <!-- ============ researched tokens ============ -->
+      <section class="panel span-2" id="sec-tokens" data-sec="tokens">
+        <div class="panel-h">
+          <h2>Researched tokens</h2>
+          <div class="seg" id="tok-filter" role="group" aria-label="Filter by verdict">
+            <button data-f="all" class="on">All</button>
+            <button data-f="active">Active</button>
+            <button data-f="VETOED">Vetoed</button>
+            <button data-f="EXPIRED">Expired</button>
+          </div>
+          <span class="hint" id="tok-count"></span>
+        </div>
+        <div class="table-scroll"><table class="tbl" id="tok-table">
+          <thead><tr><th>Plan</th><th>Token</th><th>Venue</th><th class="num">Age</th><th class="num">Reserve</th><th class="num">Quote depth</th><th class="num">Price gap</th><th>Holders</th><th>Verdict</th><th>Reasons</th><th>Links</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </section>
+
+      <!-- ============ candidates ============ -->
+      <section class="panel" id="sec-candidates" data-sec="candidates">
+        <div class="panel-h"><h2>Candidates</h2><span class="hint" id="cand-count"></span></div>
+        <div id="candidates"></div>
+      </section>
+
+      <!-- ============ review ============ -->
+      <section class="panel span-2" id="sec-review" data-sec="review">
+        <div class="panel-h"><h2>Review</h2><span class="hint">REVIEW &lt;plan id&gt; · or click a plan id</span></div>
+        <div id="review"><p class="empty">Pick a plan id from the table, or type <span class="mono">REVIEW P-…</span> in the command bar.</p></div>
+      </section>
+
+      <!-- ============ plans ============ -->
+      <section class="panel" id="sec-plans" data-sec="plans">
+        <div class="panel-h"><h2>Plans &amp; order previews</h2><span class="tag tag-warn">NOT EXECUTABLE · NOT FINANCIAL ADVICE</span></div>
+        <div id="plans"></div>
+      </section>
+
+      <!-- ============ timeline ============ -->
+      <section class="panel span-2" id="sec-history" data-sec="history">
+        <div class="panel-h">
+          <h2>Role timeline</h2>
+          <div class="seg" id="role-filter" role="group" aria-label="Filter by role"></div>
+          <span class="hint" id="tl-count"></span>
+        </div>
+        <ol class="timeline" id="timeline"></ol>
+        <button class="more" id="tl-more" hidden>Show more</button>
+      </section>
+
+      <!-- ============ settings ============ -->
+      <section class="panel span-2" id="sec-settings" data-sec="settings">
+        <div class="panel-h"><h2>Operator settings</h2><span class="hint" id="set-count"></span></div>
+        <div class="table-scroll"><table class="tbl tbl-compact" id="settings">
+          <thead><tr><th>Setting</th><th>Value</th><th>State</th></tr></thead><tbody></tbody>
+        </table></div>
+        <p class="note">Placeholders are conservative defaults so the watcher can run. They are not confirmed settings.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>SANHAR · Release 1 · watch-only · execution locked in code</span>
+    <span id="foot-snap"></span>
+    <span>Static snapshot. Refresh = rebuild snapshot and push. No wallet connect, no signing.</span>
+  </footer>
+</div>
+<noscript>This terminal needs JavaScript to render the bundled snapshot.</noscript>
+<script src="app.js"></script>
+</body>
+</html>

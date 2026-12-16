@@ -1,13 +1,24 @@
 # Sanhar desk - Release 1 (watch-only)
 
-Solana meme-token watch desk built to /workspace/sanhar/memecoin-desk.prompt.md.
+Solana meme-token watch desk with six roles: Spotter, Researcher, Challenger, Risk Manager, Order Operator and Recorder.
 **Execution is locked in code.** There is no signing code, no key or seed handling and no
 transaction submission. Plans stop at SIZED with a readable, non-executable order preview.
 Everything here is information, not financial advice. Treat every token as high risk.
 
-## Run
-    cd /workspace/sanhar/desk-r1
-    python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # pytest only; runtime is stdlib
+## Web terminal (GitHub Pages)
+
+Live: https://sdrprime.github.io/sanhar-desk/
+
+A static, read-only terminal in `web/` (plain HTML, CSS and JS, no build step). It renders the bundled
+`web/snapshot.json`: status with the EXECUTION LOCKED badge, feed freshness, signal tape, researched tokens
+with verdicts and veto reasons, candidates, plan review, plans and order previews (labeled not executable and
+not financial advice), the role timeline, and the operator settings. Its command bar accepts STATUS,
+CANDIDATES, REVIEW <id>, HISTORY and HELP; PAUSE tells you to run `./desk pause` locally.
+It has no wallet connect, no signing and no key input, and links only to DexScreener and GeckoTerminal pair pages.
+
+## Run locally
+    git clone https://github.com/sdrPrime/sanhar-desk.git && cd sanhar-desk
+    python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # pytest only; runtime is stdlib
     cp config.example.toml config.toml        # all operator values are PLACEHOLDERS
     ./desk config-check
     ./desk watch --cycles 2 --interval 30      # bounded: max 10 cycles, then exits (no daemon)
@@ -15,6 +26,17 @@ Everything here is information, not financial advice. Treat every token as high 
     ./desk pause --reason "..."  /  ./desk resume
     ./desk replay                              # labeled synthetic acceptance fixtures, separate journal
     .venv/bin/pytest -q
+
+## Refresh the web snapshot
+The site is a snapshot; it does not update by itself. To refresh it:
+    ./desk watch --cycles 2 --interval 30      # optional: collect fresh data first
+    python3 scripts/build_snapshot.py          # rewrites web/snapshot.json from the journal + ./desk status
+    git add web/snapshot.json && git commit -m "Refresh web snapshot" && git push
+GitHub Pages redeploys from `main` automatically. (`config.toml` and `data/` are git-ignored and never published.)
+
+Optional: a scheduled GitHub Actions workflow could run the watch and rebuild the snapshot on a timer.
+None is included, because a scheduled job would commit public market snapshots on its own and the public
+RPC is often rate-limited; refresh manually unless you decide to add one.
 
 ## Data sources (public, keyless, read-only)
 - GeckoTerminal new pools (discovery: reserves, volume, swap counts, pool age)
