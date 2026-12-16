@@ -28,15 +28,30 @@ It has no wallet connect, no signing and no key input, and links only to DexScre
     .venv/bin/pytest -q
 
 ## Refresh the web snapshot
-The site is a snapshot; it does not update by itself. To refresh it:
+
+### Scheduled (GitHub Actions)
+`.github/workflows/refresh-snapshot.yml` refreshes the site on a schedule: cron `*/30 * * * *` (about every
+30 minutes) and manually from the Actions tab ("Refresh web snapshot" -> "Run workflow").
+Each run checks out `main`, sets up Python 3.13, copies `config.example.toml` to `config.toml`, starts from an
+empty journal, runs `./desk watch --cycles 2 --interval 30`, rebuilds `docs/snapshot.json`, and commits it as
+`github-actions[bot]` with the message `Refresh web snapshot [skip ci]` only if it changed. Runs never overlap
+(concurrency group), the job times out after 10 minutes, permissions are `contents: write` only, and no secrets are used.
+
+Journal across runs: nothing is carried over. Every run is a fresh bounded watch, so each snapshot shows only that
+run's signals, researched tokens and verdicts. No raw journal is committed. The snapshot keeps a small rolling
+summary of the last 48 refreshes (time and counts) in its `history` field.
+
+The terminal shows the snapshot time and data age, and flags **STALE DATA** when the snapshot is more than 90 minutes old.
+
+Caveats: GitHub may delay scheduled runs, especially at busy times. GitHub disables scheduled workflows in public
+repos after 60 days without repository activity; if refreshes stop, re-enable the workflow in the Actions tab.
+The public Solana RPC often rate-limits (HTTP 429), including from GitHub runners, so holder checks can show as failed.
+
+### Manual (local)
     ./desk watch --cycles 2 --interval 30      # optional: collect fresh data first
     python3 scripts/build_snapshot.py          # rewrites docs/snapshot.json from the journal + ./desk status
     git add docs/snapshot.json && git commit -m "Refresh web snapshot" && git push
 GitHub Pages redeploys from `main` automatically. (`config.toml` and `data/` are git-ignored and never published.)
-
-Optional: a scheduled GitHub Actions workflow could run the watch and rebuild the snapshot on a timer.
-None is included, because a scheduled job would commit public market snapshots on its own and the public
-RPC is often rate-limited; refresh manually unless you decide to add one.
 
 ## Data sources (public, keyless, read-only)
 - GeckoTerminal new pools (discovery: reserves, volume, swap counts, pool age)

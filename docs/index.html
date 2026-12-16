@@ -34,11 +34,15 @@
     </div>
     <div class="topbar-meta">
       <div><span class="k">Snapshot</span><span class="v mono" id="m-snap">loading…</span></div>
-      <div><span class="k">View age</span><span class="v mono" id="m-age">–</span></div>
+      <div><span class="k">Data age</span><span class="v mono" id="m-age">–</span></div>
       <div><span class="k">Desk</span><span class="v mono" id="m-desk">–</span></div>
       <div><span class="k">Journal</span><span class="v mono" id="m-journal">–</span></div>
     </div>
   </header>
+
+  <div class="freshness" id="freshness" role="status" aria-live="polite" hidden>
+    <span class="fresh-dot" aria-hidden="true"></span><strong id="fresh-state">-</strong><span id="fresh-text"></span>
+  </div>
 
   <div class="disclaimer" role="note">
     <strong>High risk.</strong> Every meme token is high risk and can go to zero. This is a read-only snapshot of a watch-only desk.

@@ -9,6 +9,7 @@
   const num = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }));
   const TERMINAL = new Set(["VETOED", "REJECTED", "EXPIRED", "CONFIRMED"]);
   let D = null;
+  const STALE_AFTER_S = 90 * 60;
 
   // Only DexScreener and GeckoTerminal pair pages are ever linked.
   function links(pool) {
@@ -36,7 +37,20 @@
     $("#foot-snap").textContent = "Snapshot " + D.snapshot_et;
     const tick = () => {
       const age = Math.max(0, Date.now() / 1000 - D.generated_at);
-      $("#m-age").textContent = fmtAge(Math.round(age)) + " old" + (age > 3600 ? " (static)" : "");
+      const stale = age > STALE_AFTER_S;
+      $("#m-age").textContent = fmtAge(Math.round(age)) + " old";
+      $("#m-age").classList.toggle("age-stale", stale);
+      const box = $("#freshness");
+      box.hidden = false;
+      box.classList.toggle("is-stale", stale);
+      box.classList.toggle("is-current", !stale);
+      $("#fresh-state").textContent = stale ? "STALE DATA" : "CURRENT";
+      const h = D.history || [];
+      $("#fresh-text").textContent = "Snapshot taken " + D.snapshot_et + " - " + fmtAge(Math.round(age)) + " ago. " +
+        (stale ? "Older than 90 min: the scheduled refresh may be delayed, failing or paused. Treat everything below as out of date."
+               : "Refreshed about every 30 min by GitHub Actions (runs can be delayed).") +
+        (D.run_scope ? " This snapshot covers " + D.run_scope + "." : "") +
+        (h.length > 1 ? " Previous refreshes: " + h.slice(1, 5).map((x) => x.snapshot_et.replace(/, \d{4}/, "")).join(" | ") + "." : "");
     };
     tick(); setInterval(tick, 30000);
   }

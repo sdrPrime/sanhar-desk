@@ -36,6 +36,23 @@ def cli(*args):
     return subprocess.run(["./desk", *args], cwd=ROOT, capture_output=True, text=True).stdout
 
 
+HISTORY_KEEP = 48  # small rolling summary of recent refreshes, kept inside docs/snapshot.json
+
+
+def rolling_history(now, snap_et, n_signals, n_tokens, states):
+    """Previous snapshot's history (newest first) plus this run, capped at HISTORY_KEEP entries."""
+    prev = []
+    try:
+        old = json.load(open(os.path.join(ROOT, "docs", "snapshot.json")))
+        prev = old.get("history") or [dict(generated_at=old.get("generated_at"), snapshot_et=old.get("snapshot_et"),
+                                            signals=len(old.get("signals") or []), researched=len(old.get("tokens") or []),
+                                            states=old.get("states") or {})]
+    except (OSError, ValueError):
+        prev = []
+    cur = dict(generated_at=round(now), snapshot_et=snap_et, signals=n_signals, researched=n_tokens, states=states)
+    return ([cur] + [h for h in prev if isinstance(h, dict)])[:HISTORY_KEEP]
+
+
 def main():
     status = cli("status")
     cfg_path = os.path.join(ROOT, "config.toml")
@@ -169,6 +186,8 @@ def main():
                         recent_closed=[x["plan"] for x in plans if x["state"] in TERMINAL][:5]),
         timeline=[{k: v for k, v in x.items() if k != "ts"} for x in timeline],
         settings=settings,
+        run_scope=os.environ.get("SANHAR_SNAPSHOT_SCOPE") or None,
+        history=rolling_history(now, et(now, "%b %d, %Y %H:%M:%S") + " ET", len(sig_rows), len(tokens), states),
     )
     os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
     path = os.path.join(ROOT, "docs", "snapshot.json")

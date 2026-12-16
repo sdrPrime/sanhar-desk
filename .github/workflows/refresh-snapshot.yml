@@ -1,0 +1,62 @@
+# Refresh the watch-only web terminal snapshot about every 30 minutes.
+# Public, keyless market data only. No secrets. Execution stays locked in code.
+name: Refresh web snapshot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-web-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Fresh config and empty journal
+        run: |
+          python -m venv .venv          # ./desk runs ./.venv/bin/python; runtime is stdlib only
+          cp config.example.toml config.toml
+          rm -rf data                   # each run is a fresh, bounded watch (no journal carried over)
+          ./desk config-check
+
+      - name: Bounded watch (2 cycles, exits on its own)
+        run: ./desk watch --cycles 2 --interval 30
+
+      - name: Build snapshot
+        env:
+          SANHAR_SNAPSHOT_SCOPE: "one fresh bounded watch (2 cycles) on the GitHub runner"
+        run: python scripts/build_snapshot.py
+
+      - name: Commit and push if the snapshot changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/snapshot.json
+          if git diff --cached --quiet; then
+            echo "snapshot unchanged; nothing to commit"
+            exit 0
+          fi
+          git commit -m "Refresh web snapshot [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push failed (attempt $attempt); rebasing on latest main"
+            git pull --rebase origin main
+          done
+          exit 1
