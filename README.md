@@ -9,8 +9,8 @@ Everything here is information, not financial advice. Treat every token as high 
 
 Live: https://sdrprime.github.io/sanhar-desk/
 
-A static, read-only terminal in `web/` (plain HTML, CSS and JS, no build step). It renders the bundled
-`web/snapshot.json`: status with the EXECUTION LOCKED badge, feed freshness, signal tape, researched tokens
+A static, read-only terminal in `docs/` (plain HTML, CSS and JS, no build step). It renders the bundled
+`docs/snapshot.json`: status with the EXECUTION LOCKED badge, feed freshness, signal tape, researched tokens
 with verdicts and veto reasons, candidates, plan review, plans and order previews (labeled not executable and
 not financial advice), the role timeline, and the operator settings. Its command bar accepts STATUS,
 CANDIDATES, REVIEW <id>, HISTORY and HELP; PAUSE tells you to run `./desk pause` locally.
@@ -30,8 +30,8 @@ It has no wallet connect, no signing and no key input, and links only to DexScre
 ## Refresh the web snapshot
 The site is a snapshot; it does not update by itself. To refresh it:
     ./desk watch --cycles 2 --interval 30      # optional: collect fresh data first
-    python3 scripts/build_snapshot.py          # rewrites web/snapshot.json from the journal + ./desk status
-    git add web/snapshot.json && git commit -m "Refresh web snapshot" && git push
+    python3 scripts/build_snapshot.py          # rewrites docs/snapshot.json from the journal + ./desk status
+    git add docs/snapshot.json && git commit -m "Refresh web snapshot" && git push
 GitHub Pages redeploys from `main` automatically. (`config.toml` and `data/` are git-ignored and never published.)
 
 Optional: a scheduled GitHub Actions workflow could run the watch and rebuild the snapshot on a timer.

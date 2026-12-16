@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build web/snapshot.json for the static web terminal from the desk journal + CLI output.
+"""Build docs/snapshot.json for the static web terminal from the desk journal + CLI output.
 
 Read-only with respect to trading: it runs `./desk status` / `./desk candidates` (read commands),
-reads data/journal.jsonl and config.toml, and writes web/snapshot.json. It never signs or submits.
+reads data/journal.jsonl and config.toml, and writes docs/snapshot.json. It never signs or submits.
 
 Usage (from the repo root):  python3 scripts/build_snapshot.py
 """
@@ -170,8 +170,8 @@ def main():
         timeline=[{k: v for k, v in x.items() if k != "ts"} for x in timeline],
         settings=settings,
     )
-    os.makedirs(os.path.join(ROOT, "web"), exist_ok=True)
-    path = os.path.join(ROOT, "web", "snapshot.json")
+    os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
+    path = os.path.join(ROOT, "docs", "snapshot.json")
     json.dump(out, open(path, "w"), separators=(",", ":"), ensure_ascii=False)
     print(f"wrote {path}: snapshot {out['snapshot_et']}, {len(sig_rows)} signals, {len(tokens)} researched, "
           f"{len(plans)} plans, {len(timeline)} timeline rows")
