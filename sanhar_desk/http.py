@@ -6,13 +6,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .util import redact_secret_text
+
 USER_AGENT = "sanhar-desk/0.1 (watch-only; public read-only data)"
 RETRYABLE = (429, 500, 502, 503, 504)
 
 
 class HttpError(Exception):
     def __init__(self, msg: str, status: int | None = None):
-        super().__init__(msg)
+        super().__init__(redact_secret_text(msg))
         self.status = status
 
 
@@ -66,7 +68,7 @@ class RateLimitedClient:
                     continue
                 detail = ""
                 try:
-                    detail = e.read().decode()[:160]
+                    detail = redact_secret_text(e.read().decode()[:160])
                 except Exception:
                     pass
                 raise HttpError(f"HTTP {e.code} from {host} {detail}".strip(), e.code) from None
@@ -75,7 +77,7 @@ class RateLimitedClient:
                     self.sleep(2.0 ** attempt)
                     attempt += 1
                     continue
-                raise HttpError(f"{type(e).__name__} from {host}: {e}") from None
+                raise HttpError(f"{type(e).__name__} from {host}: {redact_secret_text(str(e))}") from None
 
     def get_json(self, url: str, params: dict | None = None):
         if params:

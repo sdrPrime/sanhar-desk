@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<title>SANHAR · Watch-only terminal</title>
-<meta name="description" content="Sanhar Solana meme-token desk, Release 1 watch-only. Execution locked. Snapshot view.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e12'/%3E%3Cpath d='M8 21l5-7 4 4 7-9' stroke='%23f2b544' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>SANHAR · Watch-only trading terminal</title>
+<meta name="description" content="Sanhar Solana meme-token desk, Release 1 watch-only. Execution locked. Live market pulse, Token War Room, and Veto Scorecard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080b'/%3E%3Cpath d='M8 21l5-7 4 4 7-9' stroke='%23e8c27a' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js" defer></script>
 </head>
 <body>
 <div class="app">
 
   <!-- ============ top bar ============ -->
-  <header class="topbar">
+  <header class="topbar v2-topbar">
     <div class="brand">
       <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 21l5.5-7.5 4.5 4.5 8-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <div class="brand-txt">
@@ -25,13 +26,27 @@
         <span class="brand-sub">Solana meme-token desk · Release 1</span>
       </div>
     </div>
+
     <div class="topbar-badges">
-      <span class="badge badge-watch"><i></i>WATCH-ONLY</span>
+      <span class="badge badge-watch" title="Read-only watch desk. No wallet is connected.">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.5-4.2 6.5-4.2S14.5 8 14.5 8s-2.5 4.2-6.5 4.2S1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.1" fill="currentColor"/></svg>
+        WATCH-ONLY
+      </span>
       <span class="badge badge-lock" title="Execution is locked in code. No signing, no keys, no submission.">
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
         EXECUTION&nbsp;LOCKED
       </span>
     </div>
+
+    <div class="pulse-wrap">
+      <button type="button" class="pulse" id="pulse" data-state="syncing" title="Toggle live DexScreener polling or click refresh">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span class="pulse-label" id="pulse-label">SYNCING</span>
+        <span class="pulse-meta mono" id="pulse-meta">market –</span>
+      </button>
+      <button type="button" class="pulse-refresh" id="pulse-refresh" title="Refresh live market prices now" aria-label="Refresh live prices">↻</button>
+    </div>
+
     <div class="topbar-meta">
       <div><span class="k">Snapshot</span><span class="v mono" id="m-snap">loading…</span></div>
       <div><span class="k">Data age</span><span class="v mono" id="m-age">–</span></div>
@@ -45,7 +60,7 @@
   </div>
 
   <div class="disclaimer" role="note">
-    <strong>High risk.</strong> Every meme token is high risk and can go to zero. This is a read-only snapshot of a watch-only desk.
+    <strong>High risk.</strong> Every meme token is high risk and can go to zero. This is a watch-only terminal backed by public market data.
     Plans and order previews are <strong>not executable</strong> and are <strong>information, not financial advice</strong>.
     No wallet is connected; this page cannot sign or send anything.
   </div>
@@ -54,23 +69,43 @@
   <section class="cmdbar" aria-label="Command bar">
     <form id="cmdform" autocomplete="off" spellcheck="false">
       <label for="cmd" class="prompt" aria-hidden="true">sanhar&nbsp;›</label>
-      <input id="cmd" name="cmd" type="text" placeholder="Type a command: STATUS, CANDIDATES, REVIEW &lt;id&gt;, HISTORY, HELP" aria-label="Desk command">
+      <input id="cmd" name="cmd" type="text" placeholder="STATUS, CANDIDATES, SCORECARD, REVIEW &lt;id&gt;, HISTORY, HELP" aria-label="Desk command">
       <button type="submit">Run</button>
     </form>
     <nav class="chips" aria-label="Quick commands">
-      <button data-cmd="STATUS">STATUS</button>
-      <button data-cmd="CANDIDATES">CANDIDATES</button>
-      <button data-cmd="HISTORY">HISTORY</button>
-      <button data-cmd="HELP">HELP</button>
-      <button data-cmd="PAUSE" class="chip-muted">PAUSE</button>
+      <button type="button" data-cmd="STATUS">STATUS</button>
+      <button type="button" data-cmd="CANDIDATES">CANDIDATES</button>
+      <button type="button" data-cmd="SCORECARD">SCORECARD</button>
+      <button type="button" data-cmd="HISTORY">HISTORY</button>
+      <button type="button" data-cmd="HELP">HELP</button>
+      <button type="button" data-cmd="PAUSE" class="chip-muted">PAUSE</button>
     </nav>
+    <button type="button" class="kbtn" id="open-palette" aria-haspopup="dialog">
+      <span>Search tokens, views, commands</span>
+      <kbd id="pal-kbd">⌘K</kbd>
+    </button>
   </section>
   <div id="cmdout" class="cmdout" role="status" aria-live="polite" hidden></div>
 
-  <main id="main">
+  <!-- ============ view tabs ============ -->
+  <div class="view-bar">
+    <nav class="tabs" role="tablist" aria-label="Terminal views">
+      <button type="button" role="tab" aria-selected="true" data-view="desk" id="tab-desk">Desk</button>
+      <button type="button" role="tab" aria-selected="false" data-view="veto" id="tab-veto">Veto Scorecard <span class="tab-cnt mono" id="tab-veto-cnt">–</span></button>
+    </nav>
+    <div class="kbd-hints mono" aria-hidden="true">
+      <span><kbd>J</kbd><kbd>K</kbd> Nav</span>
+      <span><kbd>↵</kbd> War Room</span>
+      <span><kbd>W</kbd>/<kbd>S</kbd> Star</span>
+      <span><kbd>/</kbd> Palette</span>
+    </div>
+  </div>
+
+  <!-- ============ DESK VIEW ============ -->
+  <main id="main" data-view-panel="desk">
     <!-- ============ status strip ============ -->
     <section class="panel status-panel" id="sec-status" data-sec="status">
-      <div class="panel-h"><h2>Status</h2><span class="hint">as of snapshot · times ET</span></div>
+      <div class="panel-h"><h2>Status</h2><span class="hint" id="status-hint">as of snapshot · times ET</span></div>
       <div class="kpis" id="kpis"></div>
       <div class="feeds" id="feeds"></div>
     </section>
@@ -79,24 +114,42 @@
     <section class="tape-wrap" id="sec-tape" aria-label="Signal tape">
       <div class="tape-label"><i></i>SIGNAL TAPE</div>
       <div class="tape" id="tape"><div class="tape-track" id="tape-track"></div></div>
-      <button class="tape-toggle" id="tape-toggle" aria-pressed="false" title="Pause tape">❚❚</button>
+      <button type="button" class="tape-toggle" id="tape-toggle" aria-pressed="false" title="Pause tape">❚❚</button>
     </section>
 
     <div class="grid">
-      <!-- ============ researched tokens ============ -->
+      <!-- ============ researched tokens (live pulse table) ============ -->
       <section class="panel span-2" id="sec-tokens" data-sec="tokens">
         <div class="panel-h">
-          <h2>Researched tokens</h2>
+          <h2>Researched tokens · Live pulse</h2>
           <div class="seg" id="tok-filter" role="group" aria-label="Filter by verdict">
-            <button data-f="all" class="on">All</button>
-            <button data-f="active">Active</button>
-            <button data-f="VETOED">Vetoed</button>
-            <button data-f="EXPIRED">Expired</button>
+            <button type="button" data-f="all" class="on">All</button>
+            <button type="button" data-f="active">Active</button>
+            <button type="button" data-f="VETOED">Vetoed</button>
+            <button type="button" data-f="EXPIRED">Expired</button>
           </div>
+          <button type="button" class="chip-watch" id="watch-filter" aria-pressed="false">★ Watchlist <span class="cnt mono" id="watch-cnt">0</span></button>
           <span class="hint" id="tok-count"></span>
         </div>
-        <div class="table-scroll"><table class="tbl" id="tok-table">
-          <thead><tr><th>Plan</th><th>Token</th><th>Venue</th><th class="num">Age</th><th class="num">Reserve</th><th class="num">Quote depth</th><th class="num">Price gap</th><th>Holders</th><th>Verdict</th><th>Reasons</th><th>Links</th></tr></thead>
+        <div class="table-scroll tok-scroll"><table class="tbl tok-tbl" id="tok-table">
+          <thead>
+            <tr>
+              <th class="c-star" aria-label="Watchlist">★</th>
+              <th>Token</th>
+              <th>Verdict</th>
+              <th class="num">Price</th>
+              <th class="num">5m</th>
+              <th class="num">1h</th>
+              <th class="num">24h</th>
+              <th>Trend</th>
+              <th>Pressure (5m)</th>
+              <th class="num">Liquidity</th>
+              <th class="num">Quote depth</th>
+              <th class="num">Gap</th>
+              <th>Holders</th>
+              <th>Links</th>
+            </tr>
+          </thead>
           <tbody></tbody>
         </table></div>
       </section>
@@ -105,12 +158,6 @@
       <section class="panel" id="sec-candidates" data-sec="candidates">
         <div class="panel-h"><h2>Candidates</h2><span class="hint" id="cand-count"></span></div>
         <div id="candidates"></div>
-      </section>
-
-      <!-- ============ review ============ -->
-      <section class="panel span-2" id="sec-review" data-sec="review">
-        <div class="panel-h"><h2>Review</h2><span class="hint">REVIEW &lt;plan id&gt; · or click a plan id</span></div>
-        <div id="review"><p class="empty">Pick a plan id from the table, or type <span class="mono">REVIEW P-…</span> in the command bar.</p></div>
       </section>
 
       <!-- ============ plans ============ -->
@@ -127,7 +174,7 @@
           <span class="hint" id="tl-count"></span>
         </div>
         <ol class="timeline" id="timeline"></ol>
-        <button class="more" id="tl-more" hidden>Show more</button>
+        <button type="button" class="more" id="tl-more" hidden>Show more</button>
       </section>
 
       <!-- ============ settings ============ -->
@@ -141,13 +188,194 @@
     </div>
   </main>
 
+  <!-- ============ VETO SCORECARD VIEW ============ -->
+  <section id="sec-veto" class="veto-view" data-view-panel="veto" hidden>
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Veto Scorecard</h2>
+        <span class="hint mono" id="veto-scope">loading rolling ledger…</span>
+        <span class="badge-inline mono" id="veto-outliers" hidden></span>
+        <span class="badge-inline badge-warn mono" id="veto-price-warn" hidden>LIVE PRICES UNAVAILABLE</span>
+        <button type="button" class="btn-quiet btn-sm" id="veto-refresh" title="Force refresh live scorecard prices">↻ Re-price</button>
+      </div>
+      <div class="vkpis" id="vkpis"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Outcomes by veto reason</h2>
+        <span class="hint">graded on rolling ledger</span>
+      </div>
+      <div class="table-scroll">
+        <table class="tbl vreasons" id="vreasons">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Reason</th>
+              <th class="num">Vetoes</th>
+              <th>Saved vs missed</th>
+              <th class="num">Saved</th>
+              <th class="num">Missed</th>
+              <th class="num">Median move</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note">Saved = fell ≥ 50% or dead/unlisted since the veto. Missed runner = rose ≥ 100%. Decision price = Jupiter route price at review (outlier quotes &gt; 5 SOL excluded from aggregate stats and flagged below). Live prices via DexScreener with GeckoTerminal fallback. Informational only, not financial advice.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Reviewed ledger</h2>
+        <div class="seg" id="veto-filter" role="group" aria-label="Filter ledger">
+          <button type="button" data-vf="all" class="on">All</button>
+          <button type="button" data-vf="saved">Saved</button>
+          <button type="button" data-vf="missed">Missed runners</button>
+          <button type="button" data-vf="dead">Dead / unlisted</button>
+          <button type="button" data-vf="neutral">Neutral</button>
+          <button type="button" data-vf="outlier">Outliers</button>
+        </div>
+        <span class="hint mono" id="veto-tbl-count"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="tbl" id="vledger">
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Verdict</th>
+              <th>Decision time</th>
+              <th class="num">Decision (SOL)</th>
+              <th class="num">Live (SOL / USD)</th>
+              <th class="num">Move</th>
+              <th class="num">Live Liq</th>
+              <th>Grade</th>
+              <th>Veto codes</th>
+              <th>Links</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <footer class="foot">
     <span>SANHAR · Release 1 · watch-only · execution locked in code</span>
     <span id="foot-snap"></span>
-    <span>Static snapshot. Refresh = rebuild snapshot and push. No wallet connect, no signing.</span>
+    <span>Live public feeds + rolling ledger. No wallet connect, no signing.</span>
   </footer>
 </div>
-<noscript>This terminal needs JavaScript to render the bundled snapshot.</noscript>
+
+<!-- ============ TOKEN WAR ROOM DRAWER ============ -->
+<div class="wr-backdrop" id="wr-backdrop" hidden></div>
+<aside class="warroom" id="warroom" role="dialog" aria-modal="true" aria-labelledby="wr-title" hidden>
+  <header class="wr-head">
+    <button type="button" class="star" id="wr-star" aria-pressed="false" aria-label="Toggle watchlist">★</button>
+    <div class="wr-id">
+      <h2 id="wr-title" class="sym">–</h2>
+      <span class="sub mono" id="wr-sub">–</span>
+    </div>
+    <span class="pill" id="wr-state">–</span>
+    <span class="links" id="wr-links"></span>
+    <button type="button" class="wr-close" id="wr-close" aria-label="Close War Room">✕</button>
+  </header>
+  <div class="wr-body" id="wr-body">
+    <!-- Live Move -->
+    <section class="wr-sec">
+      <div class="move" id="wr-move" data-dir="flat">
+        <div class="mv-k">Move since decision <span class="sub mono" id="wr-move-meta">–</span></div>
+        <div class="mv-main">
+          <span class="mv-delta mono tick" id="wr-move-delta">–</span>
+          <span class="mv-elapsed mono" id="wr-move-elapsed">–</span>
+          <span class="badge-inline badge-warn mono" id="wr-xcheck-badge" hidden></span>
+        </div>
+        <dl class="mv-pair">
+          <div><dt>Decision price</dt><dd class="mono" id="wr-move-from">–</dd><dd class="sub" id="wr-move-from-sub">route price at review</dd></div>
+          <div class="mv-arrow" aria-hidden="true">→</div>
+          <div><dt>Live price</dt><dd class="mono tick" id="wr-move-to">–</dd><dd class="sub" id="wr-move-src">DexScreener</dd></div>
+        </dl>
+        <p class="mv-read mono" id="wr-move-read"></p>
+      </div>
+    </section>
+
+    <!-- Chart -->
+    <section class="wr-sec">
+      <div class="wr-sec-h">
+        <h3>Pool candles · GeckoTerminal OHLCV</h3>
+        <div class="seg" id="wr-tf" role="group" aria-label="Candle timeframe">
+          <button type="button" data-tf="1">1m</button>
+          <button type="button" data-tf="5" class="on">5m</button>
+          <button type="button" data-tf="15">15m</button>
+        </div>
+      </div>
+      <div class="chart" id="wr-chart-wrap">
+        <div id="wr-chart" class="chart-canvas"></div>
+        <div class="chart-state" id="wr-chart-state">Loading pool candles…</div>
+      </div>
+      <div class="chart-attr">
+        Chart powered by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a> Lightweight Charts · outlier wicks filtered
+      </div>
+    </section>
+
+    <!-- 14-check strip -->
+    <section class="wr-sec">
+      <div class="wr-sec-h">
+        <h3>14 Challenger checks</h3>
+        <span class="chk-sum mono" id="wr-chk-sum">–</span>
+      </div>
+      <div class="chk-strip" id="wr-checks"></div>
+      <div class="chk-detail" id="wr-chk-detail" hidden></div>
+    </section>
+
+    <!-- Holder distribution ring -->
+    <section class="wr-sec">
+      <div class="wr-sec-h">
+        <h3>Holder distribution</h3>
+        <span class="hint mono" id="wr-hold-meta"></span>
+      </div>
+      <div id="wr-holders"></div>
+    </section>
+
+    <!-- 6-role conviction timeline -->
+    <section class="wr-sec">
+      <div class="wr-sec-h">
+        <h3>6-role conviction timeline</h3>
+        <span class="hint mono" id="wr-plan-meta"></span>
+      </div>
+      <ol class="conv" id="wr-conv"></ol>
+    </section>
+
+    <!-- Thesis & Preview -->
+    <section class="wr-sec" id="wr-thesis-sec">
+      <div class="wr-sec-h">
+        <h3>Thesis &amp; order preview</h3>
+        <span class="tag tag-warn">NOT EXECUTABLE</span>
+      </div>
+      <div id="wr-thesis"></div>
+    </section>
+  </div>
+</aside>
+
+<!-- ============ CMD+K COMMAND PALETTE ============ -->
+<div class="pal-backdrop" id="pal-backdrop" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="pal-in">
+      <span class="prompt" aria-hidden="true">›</span>
+      <input id="pal-q" type="text" placeholder="Search tokens by symbol, plan id, mint, or type a command…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="pal-list" id="pal-list" role="listbox"></div>
+    <div class="pal-foot mono">
+      <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+      <span><kbd>↵</kbd> Open</span>
+      <span><kbd>S</kbd> Star</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<noscript>This terminal needs JavaScript to render the snapshot and live feeds.</noscript>
 <script src="app.js"></script>
 </body>
 </html>

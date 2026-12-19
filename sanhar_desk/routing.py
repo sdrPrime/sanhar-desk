@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .http import HttpError
 
-JUPITER_QUOTE_URL = "https://lite-api.jup.ag/swap/v1/quote"
+JUPITER_QUOTE_URL = "https://api.jup.ag/swap/v1/quote"
 
 
 class RoutingAdapter:
@@ -34,7 +34,7 @@ class RoutingAdapter:
             route.append(si.get("label") or "?")
             fees.append({"label": si.get("label"), "fee_mint": si.get("feeMint"),
                          "fee_amount": int(si.get("feeAmount") or 0)})
-        return {"provider": "jupiter-lite", "input_mint": input_mint, "output_mint": output_mint,
+        return {"provider": "jupiter", "input_mint": input_mint, "output_mint": output_mint,
                 "in_amount": int(j["inAmount"]), "out_amount": int(j["outAmount"]),
                 "min_out": int(j.get("otherAmountThreshold") or 0), "slippage_bps": j.get("slippageBps"),
                 "raw_price_impact_pct": j.get("priceImpactPct"), "route": route, "fees": fees,

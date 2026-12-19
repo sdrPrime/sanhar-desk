@@ -1,11 +1,14 @@
 """Operator configuration: load, validate units/signs/required values, flag placeholders."""
 from __future__ import annotations
+import os
 import re
 import tomllib
 from dataclasses import dataclass, field
 
 from .journal import SENSITIVE_KEY
+from .util import redact_url
 
+DEFAULT_PUBLIC_RPC_URL = "https://api.mainnet-beta.solana.com"
 BASE58 = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 OPERATOR_KEYS = ["quote_asset_mint", "pool_allowlist", "watchlist_mints", "min_pool_age_minutes",
                  "min_quote_depth", "max_spread_pct", "max_quote_age_seconds", "max_price_impact_pct",
@@ -15,6 +18,16 @@ OPERATOR_KEYS = ["quote_asset_mint", "pool_allowlist", "watchlist_mints", "min_p
 
 class ConfigError(Exception):
     pass
+
+
+def resolve_rpc_url(configured: str | None = None, env_value: str | None = None) -> str:
+    """Return SOLANA_RPC_URL override when set and non-empty, else configured/default public RPC."""
+    override = (os.environ.get("SOLANA_RPC_URL") if env_value is None else env_value) or ""
+    override = override.strip()
+    if override:
+        return override
+    base = (configured or "").strip()
+    return base or DEFAULT_PUBLIC_RPC_URL
 
 
 @dataclass
@@ -38,7 +51,7 @@ class Config:
     confirmed_by_operator: list = field(default_factory=list)
     # desk internals
     journal_path: str = "data/journal.jsonl"
-    rpc_url: str = "https://api.mainnet-beta.solana.com"
+    rpc_url: str = DEFAULT_PUBLIC_RPC_URL
     new_pool_pages: int = 1
     max_candidates: int = 3
     plan_ttl_minutes: float = 15.0
@@ -58,6 +71,14 @@ class Config:
     def placeholders(self) -> list[str]:
         return [k for k in OPERATOR_KEYS if k not in self.confirmed_by_operator]
 
+    @property
+    def rpc_url_redacted(self) -> str:
+        return redact_url(self.rpc_url)
+
+    @property
+    def rpc_is_custom(self) -> bool:
+        return redact_url(self.rpc_url) != redact_url(DEFAULT_PUBLIC_RPC_URL)
+
     def base_units(self, ui: float) -> int:
         return int(round(ui * 10 ** self.quote_asset_decimals))
 
@@ -73,7 +94,7 @@ def _scan_sensitive(d, path=""):
             _scan_sensitive(v, f"{path}{k}.")
 
 
-def from_dict(raw: dict) -> Config:
+def from_dict(raw: dict, *, env_rpc_url: str | None = None) -> Config:
     _scan_sensitive(raw)
     if raw.get("execution", {}).get("enabled"):
         raise ConfigError("execution cannot be enabled in Release 1 (it is locked in code)")
@@ -88,6 +109,7 @@ def from_dict(raw: dict) -> Config:
     unknown = [k for k in flat if k not in names]
     if unknown:
         raise ConfigError(f"unknown config keys: {unknown}")
+    flat["rpc_url"] = resolve_rpc_url(flat.get("rpc_url"), env_value=env_rpc_url)
     cfg = Config(**flat)
     validate(cfg)
     return cfg
@@ -102,6 +124,8 @@ def validate(c: Config) -> None:
     errs = []
     if not BASE58.match(c.quote_asset_mint or ""):
         errs.append("quote_asset_mint must be a base58 mint address")
+    if not isinstance(c.rpc_url, str) or not c.rpc_url.startswith(("https://", "http://")):
+        errs.append("rpc_url must start with https:// or http://")
     for name in ("pool_allowlist", "watchlist_mints"):
         v = getattr(c, name)
         if not isinstance(v, list) or any(not BASE58.match(str(x)) for x in v):

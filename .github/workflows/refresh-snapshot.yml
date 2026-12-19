@@ -1,5 +1,6 @@
-# Refresh the watch-only web terminal snapshot about every 30 minutes.
-# Public, keyless market data only. No secrets. Execution stays locked in code.
+# Refresh the watch-only web terminal snapshot and rolling ledger about every 30 minutes.
+# Public, keyless market data by default; optional SOLANA_RPC_URL secret enables Helius/custom RPC
+# for holder concentration checks. Execution stays locked in code.
 name: Refresh web snapshot
 
 on:
@@ -30,6 +31,8 @@ jobs:
           python-version: "3.13"
 
       - name: Fresh config and empty journal
+        env:
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
         run: |
           python -m venv .venv          # ./desk runs ./.venv/bin/python; runtime is stdlib only
           cp config.example.toml config.toml
@@ -37,20 +40,23 @@ jobs:
           ./desk config-check
 
       - name: Bounded watch (2 cycles, exits on its own)
+        env:
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
         run: ./desk watch --cycles 2 --interval 30
 
-      - name: Build snapshot
+      - name: Build snapshot and update rolling ledger
         env:
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           SANHAR_SNAPSHOT_SCOPE: "one fresh bounded watch (2 cycles) on the GitHub runner"
         run: python scripts/build_snapshot.py
 
-      - name: Commit and push if the snapshot changed
+      - name: Commit and push if snapshot or ledger changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/snapshot.json
+          git add docs/snapshot.json docs/ledger.json
           if git diff --cached --quiet; then
-            echo "snapshot unchanged; nothing to commit"
+            echo "snapshot and ledger unchanged; nothing to commit"
             exit 0
           fi
           git commit -m "Refresh web snapshot [skip ci]"

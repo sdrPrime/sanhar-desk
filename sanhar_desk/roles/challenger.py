@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from ..http import HttpError
 from ..market import KNOWN_POOL_AUTHORITIES
+from ..util import short
 
 BAD_EXTENSIONS = {
     "transferFeeConfig": "transfer fee",
@@ -148,6 +149,8 @@ def challenge(inp: ChallengeInput, market, clock) -> dict:
         checks.append(_c("token_extensions", "fail" if bad else "pass",
                          ", ".join(bad) if bad else f"{len(mi.get('extensions') or [])} extensions, none restrictive",
                          None, remediable=not bad))
+    holders_info = {"status": "unavailable", "top1_pct": None, "top5_pct": None, "top10_pct": None,
+                    "excluded_pools": 0, "top_holders": []}
     try:
         holders = market.largest_accounts(ev["mint"])
         pool_addrs = {p["pool"] for p in ev.get("pairs") or []} | {ev["pool"]}
@@ -157,18 +160,33 @@ def challenge(inp: ChallengeInput, market, clock) -> dict:
         excluded = [h for h in holders if h["owner"] in pool_addrs or h["owner"] in KNOWN_POOL_AUTHORITIES]
         rest = [h for h in holders if h not in excluded]
         top1 = (rest[0]["amount"] / supply * 100) if rest else 0.0
+        top5 = sum(h["amount"] for h in rest[:5]) / supply * 100
         top10 = sum(h["amount"] for h in rest[:10]) / supply * 100
+        holders_info = {
+            "status": "ok",
+            "top1_pct": round(top1, 2),
+            "top5_pct": round(top5, 2),
+            "top10_pct": round(top10, 2),
+            "excluded_pools": len(excluded),
+            "top_holders": [
+                {"account_short": short(h.get("owner") or h["address"]),
+                 "pct": round(h["amount"] / supply * 100, 2)}
+                for h in rest[:10]
+            ],
+        }
         detail = (f"top holder {top1:.1f}%, top10 {top10:.1f}% of supply after excluding "
                   f"{len(excluded)} identified pool accounts (other wallet links are hypotheses)")
         ok = top1 <= inp.max_top_holder_pct and top10 <= inp.max_top10_holder_pct
         checks.append(_c("holder_concentration", "pass" if ok else "fail", detail,
                          None if ok else f"top holder <= {inp.max_top_holder_pct}% and top10 <= {inp.max_top10_holder_pct}%"))
     except (HttpError, ValueError, KeyError, PermissionError) as e:
+        is_429 = (getattr(e, "status", None) == 429) or ("429" in str(e))
+        holders_info["status"] = "rate_limited" if is_429 else "unavailable"
         checks.append(_c("holder_concentration", "fail", f"could not establish holder concentration ({e})",
                          "a successful largest-holder lookup"))
     fails = [c for c in checks if c["status"] == "fail"]
     return {"plan_id": inp.plan_id, "version": inp.version, "checked_at": t,
-            "veto": bool(fails), "checks": checks,
+            "veto": bool(fails), "checks": checks, "holders": holders_info,
             "veto_reasons": [f"{c['check']}: {c['detail']}" for c in fails],
             "resolve_by": [f"{c['check']}: {c['remedy']}" for c in fails if c["remediable"] and c["remedy"]],
             "remediable": all(c["remediable"] for c in fails) if fails else None}

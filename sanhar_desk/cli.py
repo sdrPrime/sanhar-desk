@@ -15,7 +15,7 @@ from .routing import RoutingAdapter
 from .util import now
 
 MAX_CYCLES, MAX_INTERVAL = 10, 300
-HOST_SPACING = {"api.geckoterminal.com": 2.2, "api.dexscreener.com": 0.4, "lite-api.jup.ag": 1.1,
+HOST_SPACING = {"api.geckoterminal.com": 2.2, "api.dexscreener.com": 0.4, "api.jup.ag": 1.1,
                 "api.mainnet-beta.solana.com": 0.6}
 
 
@@ -61,6 +61,7 @@ def main(argv=None) -> int:
     if a.cmd == "config-check":
         cfg = config_mod.load(a.config)
         print(f"config OK. placeholders still in use ({len(cfg.placeholders)}/14): {', '.join(cfg.placeholders)}")
+        print(f"rpc: {cfg.rpc_url_redacted} ({'custom' if cfg.rpc_is_custom else 'public'})")
         print("execution: LOCKED in code (no setting can enable it)")
         return 0
     desk = build_desk(a.config)

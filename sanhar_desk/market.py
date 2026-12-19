@@ -9,13 +9,13 @@ Links, websites, socials and boost/promotion fields from providers are dropped o
 from __future__ import annotations
 
 from .http import HttpError
-from .util import CHAIN, fnum, parse_iso
+from .util import CHAIN, fnum, parse_iso, redact_secret_text
 
 GT = "https://api.geckoterminal.com/api/v2"
 DS = "https://api.dexscreener.com"
 TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
 TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
-READ_ONLY_RPC_METHODS = frozenset({"getAccountInfo", "getMultipleAccounts", "getTokenLargestAccounts", "getSlot"})
+READ_ONLY_RPC_METHODS = frozenset({"getAccountInfo", "getMultipleAccounts", "getTokenLargestAccounts", "getTokenSupply", "getSlot"})
 KNOWN_POOL_AUTHORITIES = {
     "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1": "Raydium AMM v4 authority",
     "GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL": "Raydium CPMM authority",
@@ -125,7 +125,7 @@ class MarketAdapter:
             raise PermissionError(f"RPC method {method} is not allowed (read-only allow-list)")
         j = self.http.post_json(self.rpc_url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
         if "error" in j:
-            raise HttpError(f"RPC {method} error: {j['error'].get('message', j['error'])}")
+            raise HttpError(redact_secret_text(f"RPC {method} error: {j['error'].get('message', j['error'])}"))
         return j["result"]
 
     def mint_info(self, mint: str) -> dict:

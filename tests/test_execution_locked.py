@@ -70,4 +70,4 @@ def test_source_has_no_signing_or_submit_code():
 def test_only_quote_endpoint_used():
     text = open(os.path.join(PKG, "routing.py")).read()
     assert "/swap/v1/quote" in text
-    assert re.findall(r"https://[^\"']+", text) == ["https://lite-api.jup.ag/swap/v1/quote"]
+    assert re.findall(r"https://[^\"']+", text) == ["https://api.jup.ag/swap/v1/quote"]
